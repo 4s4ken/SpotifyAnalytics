@@ -1,0 +1,30 @@
+# Local Python environments
+.venv/
+venv/
+*.egg-info/
+
+# Python bytecode and tool caches
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Build and installation artifacts
+build/
+dist/
+
+# IDE and local configuration
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+
+# Local agent instructions and assignment requirements
+avomat.md
+
+# Temporary files
+*.tmp
+.spotify-audit.json
+
+# Generated playlists and reports
+/data/
