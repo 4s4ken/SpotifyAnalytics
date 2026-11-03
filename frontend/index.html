@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Анализ плейлиста</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="К обзору"><span class="brand-icon">▥</span><span>АНАЛИЗАТОР<br><small>ПЛЕЙЛИСТОВ</small></span></a>
+    <div class="nav-caption">ВАША МУЗЫКА В ЦИФРАХ</div>
+    <nav aria-label="Разделы аналитики">
+      <a href="#overview"><span>01</span> Обзор</a>
+      <a href="#genres"><span>02</span> Жанры</a>
+      <a href="#artists"><span>03</span> Исполнители</a>
+      <a href="#tracks"><span>04</span> Треки</a>
+    </nav>
+    <div class="sidebar-bottom"><span class="status-dot"></span> Локальный анализ<p>Файлы обрабатываются в вашем браузере и никуда не отправляются.</p></div>
+  </aside>
+  <main>
+    <header class="topbar"><span>ОДИН ПЛЕЙЛИСТ. ПОЛНАЯ КАРТИНА.</span><span class="badge">JSON → АНАЛИТИКА</span></header>
+    <section id="overview" class="hero">
+      <div><p class="eyebrow">ПОСМОТРИТЕ НА МУЗЫКУ ИНАЧЕ</p><h1>Что звучит<br>в вашем <em>плейлисте?</em></h1><p class="intro">Исполнители, жанры и разнообразие —<br>в одном понятном обзоре.</p></div>
+      <div class="hero-art" aria-hidden="true"><div class="record"><div class="record-label"><span>PLAYLIST</span><b>↗</b><span>DATA / SOUND</span></div></div><span class="art-caption">У КАЖДОГО ПЛЕЙЛИСТА СВОЙ РИТМ</span></div>
+    </section>
+    <section class="upload-panel" aria-labelledby="upload-title">
+      <div class="dropzone" id="dropzone"><div class="upload-icon" aria-hidden="true">↥</div><div><h2 id="upload-title">Добавьте свой плейлист</h2><p>Перетащите JSON сюда или выберите файл. Плейлист или отчёт, до 10 МБ.</p></div><label class="button primary" for="file-input">Выбрать JSON <span aria-hidden="true">↗</span></label><input id="file-input" type="file" accept=".json,application/json" class="file-input"></div>
+      <div class="upload-footer"><span>Подходят playlist.json, enriched.json и report.json из Python-программы.</span><button id="demo-button" class="text-button">Посмотреть пример →</button></div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </section>
+    <div id="empty-state" class="empty-state"><span>◎</span><h2>Здесь появится ваша аналитика</h2><p>Загрузите JSON или откройте демонстрационный плейлист.</p></div>
+    <div id="dashboard" hidden>
+      <section class="playlist-header"><div><p id="dataset-kind" class="eyebrow">ПЛЕЙЛИСТ</p><h2 id="playlist-name"></h2><p id="file-name" class="muted"></p></div><div class="actions"><button id="export-button" class="button secondary">Скачать отчёт ↓</button><button id="reset-button" class="text-button">Сбросить</button></div></section>
+      <section class="metrics" aria-label="Основные показатели">
+        <article><span>Всего треков</span><strong id="track-count">0</strong><small>записей в плейлисте</small></article>
+        <article><span>Исполнителей</span><strong id="artist-count">0</strong><small>уникальных имён</small></article>
+        <article><span>Разнообразие</span><strong id="diversity">0%</strong><small>уникальные / все участия</small></article>
+        <article><span>Жанры определены</span><strong id="coverage">0%</strong><small id="coverage-caption"></small></article>
+      </section>
+      <div class="chart-grid">
+        <section id="genres" class="panel"><div class="panel-heading"><div><p class="eyebrow">МУЗЫКАЛЬНАЯ ПАЛИТРА</p><h2>Жанровый состав</h2></div><span id="genre-badge" class="badge"></span></div><div id="genre-chart"></div><p class="chart-note">Доли считаются от всех жанровых меток. Один трек может иметь несколько жанров. Неизвестные жанры в круг не входят.</p></section>
+        <section id="artists" class="panel"><div class="panel-heading"><div><p class="eyebrow">НА ПЕРВОМ ПЛАНЕ</p><h2>Топ исполнителей</h2></div><span class="badge">ТОП 10</span></div><div id="artist-chart"></div><p class="chart-note">Совместный трек учитывается у каждого указанного исполнителя.</p></section>
+      </div>
+      <section id="tracks" class="panel tracks-panel"><div class="panel-heading"><div><p class="eyebrow">ЗА ЦИФРАМИ — МУЗЫКА</p><h2>Список треков</h2></div><label class="search-label"><span class="sr-only">Поиск треков и исполнителей</span><input id="search" type="search" placeholder="Поиск трека или исполнителя…"></label></div><p id="tracks-note" class="muted"></p><div class="table-scroll"><table><thead><tr><th scope="col">#</th><th scope="col">Трек</th><th scope="col">Исполнители</th><th scope="col">Жанры</th></tr></thead><tbody id="track-rows"></tbody></table></div><button id="more-button" class="button secondary" hidden>Показать ещё</button></section>
+      <section class="explanation"><span>i</span><p><b>Как читать разнообразие?</b> Число уникальных исполнителей делится на число их участий в треках. Чем выше доля, тем реже повторяются исполнители. Это не оценка качества музыки. Жанровые метки исполнителя не обязательно описывают каждый его трек.</p></section>
+    </div>
+    <footer>АНАЛИЗАТОР ПЛЕЙЛИСТОВ <span>Слушайте музыку. Изучайте данные.</span></footer>
+  </main>
+</body>
+</html>
