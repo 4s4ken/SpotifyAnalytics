@@ -17,7 +17,9 @@ def extract_track(row: "Locator") -> Track | None:
         return None
     href = links.first.get_attribute("href") or ""
     match = re.search(r"/track/([A-Za-z0-9]+)", href)
-    return Track(title, artists[0], (), match.group(1) if match else None, artists[1:])
+    images = row.locator("img")
+    cover_url = images.first.get_attribute("src") if images.count() else None
+    return Track(title, artists[0], (), match.group(1) if match else None, artists[1:], cover_url)
 
 
 def scrape_playlist(url: str, *, max_scrolls: int = 100, headless: bool = True) -> Playlist:

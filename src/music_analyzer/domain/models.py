@@ -8,6 +8,7 @@ class Track:
     genres: tuple[str, ...] = ()
     spotify_id: str | None = None
     additional_artists: tuple[str, ...] = ()
+    cover_url: str | None = None
 
     def artists(self) -> tuple[str, ...]:
         return self.artist, *self.additional_artists

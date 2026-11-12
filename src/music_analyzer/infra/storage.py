@@ -24,7 +24,8 @@ def atomic_text_writer(path: Path) -> Iterator[Any]:
 def save_playlist(playlist: Playlist, path: Path) -> None:
     data = {"name": playlist.name, "source": playlist.source, "collection_complete": playlist.collection_complete,
             "tracks": [{"title": t.title, "artist": t.artist, "genres": list(t.genres),
-                        "spotify_id": t.spotify_id, "additional_artists": list(t.additional_artists)} for t in playlist.tracks]}
+                        "spotify_id": t.spotify_id, "additional_artists": list(t.additional_artists),
+                        "cover_url": t.cover_url} for t in playlist.tracks]}
     with atomic_text_writer(path) as stream:
         json.dump(data, stream, ensure_ascii=False, indent=2)
 
@@ -38,6 +39,7 @@ def load_playlist(path: Path) -> Playlist:
             genres=tuple(item.get("genres", [])),
             spotify_id=item.get("spotify_id"),
             additional_artists=tuple(item.get("additional_artists", [])),
+            cover_url=item.get("cover_url"),
         )
         for item in data["tracks"]
     ]

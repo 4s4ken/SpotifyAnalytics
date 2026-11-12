@@ -27,6 +27,7 @@ def main() -> int:
         print("Looking up artist genres...", file=sys.stderr)
         with MusicBrainzGenres() as service:
             playlist = enrich_playlist(playlist, service)
+            write_report({"artists": service.reasons}, Path("data/genre_diagnostics.json"))
         save_playlist(playlist, Path("data/enriched.json"))
     else:
         playlist = load_playlist(Path(args.source))
