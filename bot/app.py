@@ -24,7 +24,7 @@ from aiogram.types import (
 
 from music_analyzer.infra.reports import write_report
 from music_analyzer.infra.scraper import scrape_playlist
-from music_analyzer.infra.storage import save_playlist
+from music_analyzer.infra.storage import InvalidPlaylistError, save_playlist
 from pipeline import (
     AnalysisResult, MAX_FILE_SIZE, enrich_for_bot, load_uploaded_playlist,
     playlist_url, save_result,
@@ -152,7 +152,7 @@ class PlaylistBot:
             stream = BytesIO()
             await self.bot.download(job.document, destination=stream)
             if stream.getbuffer().nbytes > MAX_FILE_SIZE:
-                raise ValueError("Максимальный размер JSON — 10 МБ.")
+                raise InvalidPlaylistError("Максимальный размер JSON — 10 МБ.")
             source = directory / "input.json"
             source.write_bytes(stream.getvalue())
             playlist = await asyncio.to_thread(load_uploaded_playlist, source)
@@ -184,6 +184,8 @@ class PlaylistBot:
             job = await self.queue.get()
             try:
                 await self.process(job)
+            except InvalidPlaylistError as exc:
+                await self.stage(job, f"Не удалось прочитать плейлист. {exc}")
             except (ValueError, KeyError, TypeError, UnicodeError) as exc:
                 # Не показываем содержимое загруженных файлов и внутренних путей.
                 text = str(exc) if isinstance(exc, ValueError) and not isinstance(exc, (UnicodeError, json.JSONDecodeError)) else "Неверный формат JSON плейлиста."

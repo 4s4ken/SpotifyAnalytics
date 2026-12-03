@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from music_analyzer.infra.genres import MusicBrainzGenres, enrich_playlist
 from music_analyzer.infra.reports import write_report
 from music_analyzer.infra.scraper import scrape_playlist
-from music_analyzer.infra.storage import load_playlist, save_playlist
+from music_analyzer.infra.storage import InvalidPlaylistError, load_playlist, save_playlist
 from music_analyzer.services.analytics import analyze
 
 
@@ -30,7 +30,14 @@ def main() -> int:
             write_report({"artists": service.reasons}, Path("data/genre_diagnostics.json"))
         save_playlist(playlist, Path("data/enriched.json"))
     else:
-        playlist = load_playlist(Path(args.source))
+        try:
+            playlist = load_playlist(Path(args.source))
+        except InvalidPlaylistError as exc:
+            print(f"Не удалось прочитать плейлист. {exc}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(f"Не удалось открыть файл плейлиста: {exc}", file=sys.stderr)
+            return 1
     report = analyze(playlist)
     write_report(report, Path("data/report.json"))
     print(json.dumps(report, ensure_ascii=False, indent=2))

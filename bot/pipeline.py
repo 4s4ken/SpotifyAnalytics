@@ -3,7 +3,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-import json
 import re
 
 import httpx
@@ -11,7 +10,7 @@ import httpx
 from music_analyzer.domain.models import Playlist
 from music_analyzer.infra.genres import MusicBrainzGenres, normalize_name
 from music_analyzer.infra.reports import write_report
-from music_analyzer.infra.storage import load_playlist, save_playlist
+from music_analyzer.infra.storage import InvalidPlaylistError, load_playlist, save_playlist
 from music_analyzer.services.analytics import analyze
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -28,28 +27,10 @@ def playlist_url(value: str) -> str:
 
 
 def load_uploaded_playlist(path: Path) -> Playlist:
-    """Проверка файла на границе Telegram; основной загрузчик остаётся простым."""
+    """Применяет ограничения Telegram при чтении плейлиста."""
     if path.stat().st_size > MAX_FILE_SIZE:
-        raise ValueError("Максимальный размер JSON — 10 МБ.")
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
-    if not isinstance(data, dict) or not isinstance(data.get("tracks"), list):
-        raise ValueError("Нужен JSON плейлиста с массивом tracks, а не готовый отчёт.")
-    if len(data["tracks"]) > MAX_TRACKS:
-        raise ValueError("В одном JSON допускается не больше 10 000 треков.")
-    if not isinstance(data.get("name", "Playlist"), str):
-        raise ValueError("Название плейлиста должно быть строкой.")
-    for index, track in enumerate(data["tracks"], 1):
-        if not isinstance(track, dict):
-            raise ValueError(f"Трек {index}: нужна запись с title и artist.")
-        if any(not isinstance(track.get(key), str) or not track[key].strip() for key in ("title", "artist")):
-            raise ValueError(f"Трек {index}: title и artist должны быть непустыми строками.")
-        for key in ("genres", "additional_artists"):
-            items = track.get(key, [])
-            if not isinstance(items, list) or any(not isinstance(item, str) or not item.strip() for item in items):
-                raise ValueError(f"Трек {index}: {key} должен быть списком непустых строк.")
-    # Загрузчик читает UTF-8; убираем возможный BOM после проверки.
-    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    return load_playlist(path)
+        raise InvalidPlaylistError("Максимальный размер JSON — 10 МБ.")
+    return load_playlist(path, max_tracks=MAX_TRACKS)
 
 
 def enrich_for_bot(playlist: Playlist) -> tuple[Playlist, dict[str, str]]:
