@@ -5,18 +5,18 @@
 ## Установка
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install .
 python -m playwright install chromium
 ```
 
-Проект не нужно устанавливать как пакет. Единственная точка запуска — `src/music_analyzer/cmd/cli.py`.
+После установки доступна команда `music-analyzer`. Для анализа сохранённого JSON установка Chromium не нужна.
 
 ## Запуск
 
 Из корня проекта передайте один аргумент — ссылку Spotify:
 
 ```bash
-python src/music_analyzer/cmd/cli.py "https://open.spotify.com/playlist/6PhfMWyPYbNSYv1YIRXscG"
+music-analyzer "https://open.spotify.com/playlist/6PhfMWyPYbNSYv1YIRXscG"
 ```
 
 Программа последовательно выполняет сбор, поиск жанров и аналитику. Дополнительных параметров настройки нет; доступна стандартная справка `--help`.
@@ -32,7 +32,7 @@ python src/music_analyzer/cmd/cli.py "https://open.spotify.com/playlist/6PhfMWyP
 Готовый плейлист можно проанализировать без Spotify и MusicBrainz:
 
 ```bash
-python src/music_analyzer/cmd/cli.py data/enriched.json
+music-analyzer data/enriched.json
 ```
 
 При запуске с JSON жанры берутся из файла, сетевых запросов нет. Отчёт сохраняется в `data/report.json` и выводится в терминал.
@@ -66,6 +66,24 @@ python src/music_analyzer/cmd/cli.py data/enriched.json
 - `infra/genres.py` — запросы MusicBrainz, паузы и кэш в памяти.
 - `infra/storage.py` — чтение и атомарное сохранение плейлистов.
 - `infra/reports.py` — сохранение отчёта JSON.
+
+## Выбор коллекций
+
+- `list` хранит треки в порядке плейлиста. Скрапер дополняет список по мере прокрутки, а при сохранении плейлиста порядок треков переносится в JSON.
+- `tuple` хранит жанры и соисполнителей внутри трека как неизменяемые последовательности. Кортеж из исполнителя, названия и Spotify ID можно использовать как хешируемый ключ при удалении дублей.
+- `dict` связывает нормализованное имя исполнителя с результатом поиска MusicBrainz. Повторное появление исполнителя позволяет взять жанры из кэша по ключу. Словарь также хранит именованные поля отчёта перед записью в JSON.
+- `set` хранит ключи уже собранных треков для быстрой проверки на дубли. В аналитике множество жанров одного трека позволяет учесть каждую метку один раз.
+
+## Проверки
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pip install -r requirements-bot.txt
+python -m pytest
+python -m mypy
+```
+
+Тесты работают на локальных данных. Проверка типов охватывает CLI и бота, поэтому для неё нужны зависимости обоих интерфейсов.
 ## Веб-интерфейс с графиками
 
 Откройте `frontend/index.html` в браузере и выберите JSON из `data/`. Поддерживаются плейлисты (`playlist.json`, `enriched.json`) и готовый отчёт (`report.json`). Страница показывает основные показатели, круговую диаграмму жанров, топ исполнителей и список треков с поиском. Можно скачать отчёт или посмотреть явно помеченный демонстрационный пример.

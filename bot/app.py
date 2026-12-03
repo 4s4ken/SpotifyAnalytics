@@ -95,10 +95,14 @@ class PlaylistBot:
         await message.answer(HELP)
 
     async def status(self, message: Message) -> None:
+        if message.from_user is None:
+            return
         job = self.pending.get(message.from_user.id)
         await message.answer(f"Ваше задание: {job.stage}." if job else "Активных заданий нет. Отправьте ссылку или JSON.")
 
     async def enqueue(self, message: Message, url: str | None = None, document: Document | None = None) -> None:
+        if message.from_user is None:
+            return
         owner = message.from_user.id
         if owner in self.pending:
             await message.answer("Ваш плейлист уже в обработке или очереди. Состояние: /status")
@@ -129,7 +133,7 @@ class PlaylistBot:
 
     async def upload(self, message: Message) -> None:
         document = message.document
-        if not document.file_name or not document.file_name.lower().endswith(".json"):
+        if document is None or not document.file_name or not document.file_name.lower().endswith(".json"):
             await message.answer("Отправьте файл с расширением .json.")
             return
         if document.file_size and document.file_size > MAX_FILE_SIZE:
@@ -156,7 +160,7 @@ class PlaylistBot:
             source = directory / "input.json"
             source.write_bytes(stream.getvalue())
             playlist = await asyncio.to_thread(load_uploaded_playlist, source)
-        else:
+        elif job.url is not None:
             await self.stage(job, "Собираю треки Spotify…")
             playlist = await asyncio.to_thread(scrape_playlist, job.url)
             if not playlist.tracks:
@@ -169,6 +173,8 @@ class PlaylistBot:
             failures = sum(reason.startswith("http_") or reason in {"network_error", "invalid_response"} for reason in reasons.values())
             if failures:
                 notes.append(f"MusicBrainz был недоступен для {failures} исполнителей. Отчёт частичный по жанрам.")
+        else:
+            raise ValueError("Отправьте ссылку Spotify или JSON плейлиста.")
         await self.stage(job, "Считаю статистику и строю графики…")
         result = await asyncio.to_thread(save_result, playlist, directory, notes)
         self.results[job.id] = (job.owner, job.status.chat.id, result)
@@ -200,26 +206,30 @@ class PlaylistBot:
                 self.queue.task_done()
 
     async def callback(self, query: CallbackQuery) -> None:
+        message = query.message
+        if not isinstance(message, Message):
+            await query.answer("Результат недоступен. Запустите новый анализ.", show_alert=True)
+            return
         if query.data == "new":
             await query.answer()
-            await query.message.answer("Отправьте ссылку Spotify или JSON. Если есть активное задание, дождитесь его завершения.")
+            await message.answer("Отправьте ссылку Spotify или JSON. Если есть активное задание, дождитесь его завершения.")
             return
         parts = (query.data or "").split(":")
         saved = self.results.get(parts[1]) if len(parts) >= 2 else None
-        if not saved or saved[0] != query.from_user.id or saved[1] != query.message.chat.id:
+        if not saved or saved[0] != query.from_user.id or saved[1] != message.chat.id:
             await query.answer("Результат недоступен. Запустите новый анализ.", show_alert=True)
             return
         await query.answer()
         result = saved[2]
         try:
             if parts[0] == "json":
-                await query.message.answer_document(FSInputFile(result.directory / "report.json"), caption="Статистика")
-                await query.message.answer_document(FSInputFile(result.directory / "enriched.json"), caption="Плейлист с треками; подходит для веб-интерфейса")
+                await message.answer_document(FSInputFile(result.directory / "report.json"), caption="Статистика")
+                await message.answer_document(FSInputFile(result.directory / "enriched.json"), caption="Плейлист с треками; подходит для веб-интерфейса")
                 diagnostics = result.directory / "genre_diagnostics.json"
                 if diagnostics.exists():
-                    await query.message.answer_document(FSInputFile(diagnostics), caption="Причины отсутствия жанров")
+                    await message.answer_document(FSInputFile(diagnostics), caption="Причины отсутствия жанров")
             elif parts[0] == "result":
-                await query.message.edit_text(summary(result), reply_markup=buttons(parts[1]))
+                await message.edit_text(summary(result), reply_markup=buttons(parts[1]))
             elif parts[0] == "tracks" and len(parts) == 3:
                 page = int(parts[2])
                 total_pages = max(1, (len(result.playlist.tracks) + 9) // 10)
@@ -237,7 +247,7 @@ class PlaylistBot:
                     navigation.append(InlineKeyboardButton(text="Далее →", callback_data=f"tracks:{parts[1]}:{page + 1}"))
                 rows = [navigation] if navigation else []
                 rows.append([InlineKeyboardButton(text="К результату", callback_data=f"result:{parts[1]}")])
-                await query.message.edit_text("\n\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+                await message.edit_text("\n\n".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
         except (TelegramAPIError, ValueError):
             logging.warning("Could not complete result action")
 

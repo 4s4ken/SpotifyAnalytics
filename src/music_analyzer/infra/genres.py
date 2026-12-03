@@ -43,9 +43,10 @@ class MusicBrainzGenres:
         escaped = " ".join(artist.split()).replace("\\", "\\\\").replace('"', '\\"')
         # An unfielded search includes artist names, sort names and aliases.
         result = self._get("https://musicbrainz.org/ws/2/artist", {"query": f'"{escaped}"', "fmt": "json", "limit": "25"})
-        candidates = result.get("artists", [])
+        raw_candidates = result.get("artists")
+        candidates = raw_candidates if isinstance(raw_candidates, list) else []
         matches: dict[str, dict] = {}
-        for candidate in candidates if isinstance(candidates, list) else []:
+        for candidate in candidates:
             if not isinstance(candidate, dict) or not isinstance(candidate.get("id"), str):
                 continue
             names = [candidate.get("name"), candidate.get("sort-name")]
@@ -58,7 +59,8 @@ class MusicBrainzGenres:
             return self._unknown(artist, "no_match")
         if len(matches) > 1:
             return self._unknown(artist, "ambiguous")
-        if int(result.get("count", len(candidates))) > 25:
+        count = result.get("count", len(candidates))
+        if isinstance(count, (int, str)) and int(count) > 25:
             return self._unknown(artist, "search_truncated")
         match = next(iter(matches.values()))
         genres: tuple[str, ...] = ()

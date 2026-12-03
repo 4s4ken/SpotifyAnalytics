@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "music-analyzer"
+version = "0.1.0"
+description = "Analyze a Spotify playlist or a saved playlist JSON"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.0",
+    "httpx>=0.25",
+    "playwright>=1.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "mypy", "pandas-stubs"]
+
+[project.scripts]
+music-analyzer = "music_analyzer.cmd.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+files = ["src", "bot"]
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = ["src", "bot"]
